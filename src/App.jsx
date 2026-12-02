@@ -1,11 +1,15 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
-  Navigate
+  Navigate,
+  useNavigate
 } from "react-router-dom";
+
+import Register from "./pages/Register";
+import Login from "./pages/Login";
 
 import SystemBanner from "./components/SystemBanner";
 import Navbar from "./components/Navbar";
@@ -15,9 +19,16 @@ import Tasks from "./pages/Tasks";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 
+import { apiRequest } from "./services/api";
+
 import "./App.css";
 
-function App() {
+function DashboardApp() {
+  const navigate = useNavigate();
+
+  const [user, setUser] = useState(null);
+  const [loadingAuth, setLoadingAuth] = useState(true);
+
   const [tasks, setTasks] = useState([
     {
       id: 1,
@@ -37,6 +48,21 @@ function App() {
     }
   ]);
 
+  useEffect(() => {
+    async function checkLogin() {
+      try {
+        const response = await apiRequest("/auth/me");
+        setUser(response.data);
+      } catch (error) {
+        setUser(null);
+      } finally {
+        setLoadingAuth(false);
+      }
+    }
+
+    checkLogin();
+  }, []);
+
   function addTask(newTask) {
     setTasks((previousTasks) => [
       ...previousTasks,
@@ -47,53 +73,112 @@ function App() {
     ]);
   }
 
+  async function handleLogout() {
+    try {
+      await apiRequest("/auth/logout", {
+        method: "POST"
+      });
+    } catch (error) {
+      console.error("Logout failed:", error.message);
+    } finally {
+      setUser(null);
+      navigate("/login");
+    }
+  }
+
+  return (
+    <Routes>
+
+      {/* LOGIN PAGE */}
+      <Route
+        path="/login"
+        element={
+          <Login
+            onLogin={(userData) => {
+              setUser(userData);
+              navigate("/tasks");
+            }}
+          />
+        }
+      />
+
+      {/* REGISTER PAGE */}
+      <Route
+        path="/register"
+        element={<Register />}
+      />
+
+      {/* DASHBOARD */}
+      <Route
+        path="/*"
+        element={
+          loadingAuth ? (
+            <h2>Checking authentication...</h2>
+          ) : user ? (
+            <div className="app">
+              <SystemBanner />
+              <Navbar />
+
+              <div className="dashboard-layout">
+                <Sidebar />
+
+                <main className="main-content">
+                  <p>
+                    Welcome, {user.name} ({user.role})
+                  </p>
+
+                  <button onClick={handleLogout}>
+                    Logout
+                  </button>
+
+                  <Routes>
+                    <Route
+                      path="/"
+                      element={<Navigate to="/tasks" replace />}
+                    />
+
+                    <Route
+                      path="/tasks"
+                      element={
+                        <Tasks
+                          tasks={tasks}
+                          onAddTask={addTask}
+                        />
+                      }
+                    />
+
+                    <Route
+                      path="/analytics"
+                      element={<Analytics tasks={tasks} />}
+                    />
+
+                    <Route
+                      path="/settings"
+                      element={<Settings />}
+                    />
+
+                    <Route
+                      path="*"
+                      element={<Navigate to="/tasks" replace />}
+                    />
+                  </Routes>
+                </main>
+              </div>
+            </div>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+
+    </Routes>
+  );
+}
+
+function App() {
   return (
     <BrowserRouter>
-      <div className="app">
-
-        <SystemBanner />
-        <Navbar />
-
-        <div className="dashboard-layout">
-
-          <Sidebar />
-
-          <main className="main-content">
-
-            <Routes>
-
-              <Route
-                path="/"
-                element={<Navigate to="/tasks" replace />}
-              />
-
-              <Route
-                path="/tasks"
-                element={
-                  <Tasks
-                    tasks={tasks}
-                    onAddTask={addTask}
-                  />
-                }
-              />
-
-              <Route
-  path="/analytics"
-  element={<Analytics tasks={tasks} />}
-/>
-
-              <Route
-                path="/settings"
-                element={<Settings />}
-              />
-
-            </Routes>
-
-          </main>
-
-        </div>
-
-      </div>
+      <DashboardApp />
     </BrowserRouter>
   );
 }

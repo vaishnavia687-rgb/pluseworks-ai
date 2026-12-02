@@ -5,12 +5,12 @@ const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const mongoSanitize = require("express-mongo-sanitize");
-
+const cookieParser = require("cookie-parser");
 const userRoutes = require("./routes/userRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const connectDB = require("./config/db");
 const errorMiddleware = require("./middleware/errorMiddleware");
-
+const authRoutes = require("./routes/authRoutes");
 const app = express();
 
 // Security headers
@@ -26,6 +26,8 @@ app.use(cors({
 // Parse JSON requests
 app.use(express.json({ limit: "10kb" }));
 
+app.use(cookieParser());
+
 // NoSQL injection sanitization
 app.use((req, res, next) => {
   if (req.body && typeof req.body === "object") {
@@ -36,6 +38,7 @@ app.use((req, res, next) => {
 
 // Connect MongoDB
 connectDB();
+app.use("/api/auth", authRoutes);
 
 // Register routes
 app.use("/api/tasks", taskRoutes);

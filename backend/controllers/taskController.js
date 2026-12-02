@@ -12,7 +12,8 @@ const createTask = async (req, res, next) => {
       description,
       priority,
       status,
-      dueDate
+      dueDate,
+      createdBy: req.user.id
     });
 
     res.status(201).json({
@@ -25,10 +26,12 @@ const createTask = async (req, res, next) => {
   }
 };
 
-// GET ALL TASKS
+// GET ONLY LOGGED-IN USER'S TASKS
 const getTasks = async (req, res, next) => {
   try {
-    const tasks = await Task.find();
+    const tasks = await Task.find({
+      createdBy: req.user.id
+    });
 
     res.status(200).json({
       success: true,
@@ -40,10 +43,13 @@ const getTasks = async (req, res, next) => {
   }
 };
 
-// GET TASK BY ID
+// GET TASK BY ID (OWNER ONLY)
 const getTaskById = async (req, res, next) => {
   try {
-    const task = await Task.findById(req.params.id);
+    const task = await Task.findOne({
+      _id: req.params.id,
+      createdBy: req.user.id
+    });
 
     if (!task) {
       return res.status(404).json({
@@ -61,7 +67,7 @@ const getTaskById = async (req, res, next) => {
   }
 };
 
-// UPLOAD TASK ATTACHMENT
+// UPLOAD TASK ATTACHMENT (OWNER ONLY)
 const uploadTaskAttachment = async (req, res, next) => {
   try {
     if (!req.file) {
@@ -71,7 +77,10 @@ const uploadTaskAttachment = async (req, res, next) => {
       });
     }
 
-    const task = await Task.findById(req.params.id);
+    const task = await Task.findOne({
+      _id: req.params.id,
+      createdBy: req.user.id
+    });
 
     if (!task) {
       return res.status(404).json({
@@ -95,7 +104,7 @@ const uploadTaskAttachment = async (req, res, next) => {
   }
 };
 
-// UPDATE TASK
+// UPDATE TASK (OWNER ONLY)
 const updateTask = async (req, res, next) => {
   try {
     const allowedFields = [
@@ -114,8 +123,11 @@ const updateTask = async (req, res, next) => {
       }
     });
 
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
+    const task = await Task.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        createdBy: req.user.id
+      },
       updates,
       {
         new: true,
@@ -140,10 +152,13 @@ const updateTask = async (req, res, next) => {
   }
 };
 
-// DELETE TASK
+// DELETE TASK (OWNER ONLY)
 const deleteTask = async (req, res, next) => {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findOneAndDelete({
+      _id: req.params.id,
+      createdBy: req.user.id
+    });
 
     if (!task) {
       return res.status(404).json({

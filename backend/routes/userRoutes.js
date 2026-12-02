@@ -18,25 +18,51 @@ const {
   validateMongoId
 } = require("../middleware/validators");
 
-// CREATE USER
-router.post("/", validateCreateUser, validateRequest, createUser);
+const { protect } = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
-// GET ALL USERS
-router.get("/", getUsers);
+// CREATE USER - ADMIN ONLY
+router.post(
+  "/",
+  protect,
+  authorizeRoles("Admin"),
+  validateCreateUser,
+  validateRequest,
+  createUser
+);
 
-// GET USER BY ID
-router.get("/:id", validateMongoId, validateRequest, getUserById);
+// GET ALL USERS - ADMIN ONLY
+router.get("/", protect, authorizeRoles("Admin"), getUsers);
 
-// UPDATE USER
+// GET USER BY ID - ADMIN ONLY
+router.get(
+  "/:id",
+  protect,
+  authorizeRoles("Admin"),
+  validateMongoId,
+  validateRequest,
+  getUserById
+);
+
+// UPDATE USER - ADMIN ONLY
 router.put(
   "/:id",
+  protect,
+  authorizeRoles("Admin"),
   validateMongoId,
   validateUpdateUser,
   validateRequest,
   updateUser
 );
 
-// DELETE USER
-router.delete("/:id", validateMongoId, validateRequest, deleteUser);
+// DELETE USER - ADMIN ONLY
+router.delete(
+  "/:id",
+  protect,
+  authorizeRoles("Admin"),
+  validateMongoId,
+  validateRequest,
+  deleteUser
+);
 
 module.exports = router;

@@ -1,15 +1,29 @@
 
 const User = require("../models/User");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
-// CREATE USER
+// CREATE USER / REGISTER
 const createUser = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered"
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
     const user = await User.create({
       name,
       email,
-      password
+      password: hashedPassword,
+      role: "Member"
     });
 
     const safeUser = user.toObject();
@@ -17,7 +31,56 @@ const createUser = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: "User created successfully",
+      message: "User registered successfully",
+      data: safeUser
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// LOGIN USER
+const loginUser = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    const token = jwt.sign(
+      { userId: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 24 * 60 * 60 * 1000
+    });
+
+    const safeUser = user.toObject();
+    delete safeUser.password;
+
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
       data: safeUser
     });
   } catch (error) {
@@ -43,7 +106,7 @@ const getUsers = async (req, res, next) => {
 // GET USER BY ID
 const getUserById = async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findById(req.params.id).select("-password");
 
     if (!user) {
       return res.status(404).json({
@@ -79,6 +142,10 @@ const updateUser = async (req, res, next) => {
         user[field] = req.body[field];
       }
     });
+
+    if (req.body.password) {
+      user.password = await bcrypt.hash(req.body.password, 12);
+    }
 
     await user.save();
 
@@ -116,8 +183,41 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
+// EXPORT FUNCTIONS
 module.exports = {
   createUser,
+  loginUser,
+  getUsers,
+  getUserById,
+  updateUser,
+  deleteUser
+};
+// LOGOUT USER
+const logoutUser = (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict"
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Logout successful"
+  });
+};
+
+// GET CURRENT LOGGED-IN USER
+const getMe = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: req.user
+  });
+};
+module.exports = {
+  createUser,
+  loginUser,
+  logoutUser,
+  getMe,
   getUsers,
   getUserById,
   updateUser,

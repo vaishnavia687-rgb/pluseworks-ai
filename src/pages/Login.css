@@ -1,0 +1,134 @@
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #101827, #243b55);
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.login-container h1 {
+  font-size: 32px;
+  color: #60a5fa;
+  margin-bottom: 10px;
+}
+
+.login-container h2 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.login-container p {
+  color: #cbd5e1;
+}
+
+.login-container form {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 30px;
+  margin-top: 20px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.login-container input {
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.login-container button {
+  padding: 13px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.login-container button:hover {
+  background: #1d4ed8;
+}
+
+/* Task action buttons */
+.task-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.task-actions button {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+/* Edit button */
+.task-actions button:first-child {
+  background: #635bdb;
+  color: white;
+}
+
+.task-actions button:first-child:hover {
+  background: #4f46c8;
+  transform: translateY(-2px);
+}
+
+/* Delete button */
+.task-actions button:last-child {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.task-actions button:last-child:hover {
+  background: #dc2626;
+  color: white;
+  transform: translateY(-2px);
+}
+
+/* Disabled buttons */
+.task-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Edit form styling */
+.task-card form input,
+.task-card form textarea,
+.task-card form select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  margin: 8px 0 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.task-card form button {
+  padding: 9px 16px;
+  margin: 8px 8px 0 0;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #635bdb;
+  color: white;
+}
+
+.task-card form button:hover {
+  opacity: 0.85;
+}

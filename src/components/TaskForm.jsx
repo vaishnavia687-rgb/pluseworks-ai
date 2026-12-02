@@ -3,7 +3,6 @@ import { useState } from "react";
 import { taskSchema } from "../schemas/taskSchema";
 
 function TaskForm({ onAddTask }) {
-
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -13,23 +12,24 @@ function TaskForm({ onAddTask }) {
   });
 
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
 
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setFormData({
-      ...formData,
+    setFormData((previousData) => ({
+      ...previousData,
       [name]: value
-    });
+    }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const result = taskSchema.safeParse(formData);
 
     if (!result.success) {
-
       const errorMessages = {};
 
       result.error.issues.forEach((issue) => {
@@ -40,17 +40,26 @@ function TaskForm({ onAddTask }) {
       return;
     }
 
-    setErrors({});
+    try {
+      setErrors({});
+      setApiError("");
+      setLoading(true);
 
-    onAddTask(result.data);
+      await onAddTask(result.data);
 
-    setFormData({
-      title: "",
-      description: "",
-      priority: "Medium",
-      status: "Pending",
-      dueDate: ""
-    });
+      setFormData({
+        title: "",
+        description: "",
+        priority: "Medium",
+        status: "Pending",
+        dueDate: ""
+      });
+
+    } catch (error) {
+      setApiError(error.message || "Failed to create task");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -65,7 +74,9 @@ function TaskForm({ onAddTask }) {
         onChange={handleChange}
         placeholder="Enter task title"
       />
-      {errors.title && <p className="error">{errors.title}</p>}
+      {errors.title && (
+        <p className="error">{errors.title}</p>
+      )}
 
       <label>Description</label>
       <textarea
@@ -74,7 +85,9 @@ function TaskForm({ onAddTask }) {
         onChange={handleChange}
         placeholder="Enter description"
       />
-      {errors.description && <p className="error">{errors.description}</p>}
+      {errors.description && (
+        <p className="error">{errors.description}</p>
+      )}
 
       <label>Priority</label>
       <select
@@ -105,9 +118,17 @@ function TaskForm({ onAddTask }) {
         value={formData.dueDate}
         onChange={handleChange}
       />
-      {errors.dueDate && <p className="error">{errors.dueDate}</p>}
+      {errors.dueDate && (
+        <p className="error">{errors.dueDate}</p>
+      )}
 
-      <button type="submit">Create Task</button>
+      {apiError && (
+        <p className="error">{apiError}</p>
+      )}
+
+      <button type="submit" disabled={loading}>
+        {loading ? "Saving Task..." : "Create Task"}
+      </button>
 
     </form>
   );

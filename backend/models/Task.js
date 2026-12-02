@@ -35,9 +35,11 @@ const taskSchema = new mongoose.Schema(
       required: true
     },
 
+    // User who created this task
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User"
+      ref: "User",
+      required: true
     },
 
     // Cloudinary image URL
@@ -46,7 +48,6 @@ const taskSchema = new mongoose.Schema(
       default: ""
     }
   },
-
   {
     timestamps: true
   }

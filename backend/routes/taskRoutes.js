@@ -21,34 +21,67 @@ const {
 
 const upload = require("../middleware/uploadMiddleware");
 
-// CREATE TASK
-router.post("/", validateCreateTask, validateRequest, createTask);
+const { protect } = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
-// GET ALL TASKS
-router.get("/", getTasks);
+// CREATE TASK - ADMIN AND MEMBER
+router.post(
+  "/",
+  protect,
+  authorizeRoles("Admin", "Member"),
+  validateCreateTask,
+  validateRequest,
+  createTask
+);
 
-// GET TASK BY ID
-router.get("/:id", validateMongoId, validateRequest, getTaskById);
+// GET ONLY OWN TASKS
+router.get(
+  "/",
+  protect,
+  authorizeRoles("Admin", "Member"),
+  getTasks
+);
 
-// UPLOAD TASK ATTACHMENT
+// GET OWN TASK BY ID
+router.get(
+  "/:id",
+  protect,
+  authorizeRoles("Admin", "Member"),
+  validateMongoId,
+  validateRequest,
+  getTaskById
+);
+
+// UPLOAD ATTACHMENT TO OWN TASK
 router.post(
   "/:id/attachment",
+  protect,
+  authorizeRoles("Admin", "Member"),
   validateMongoId,
   validateRequest,
   upload.single("attachment"),
   uploadTaskAttachment
 );
 
-// UPDATE TASK
+// UPDATE OWN TASK
 router.put(
   "/:id",
+  protect,
+  authorizeRoles("Admin", "Member"),
   validateMongoId,
   validateUpdateTask,
   validateRequest,
   updateTask
 );
 
-// DELETE TASK
-router.delete("/:id", validateMongoId, validateRequest, deleteTask);
+// DELETE OWN TASK - ADMIN AND MEMBER
+router.delete(
+  "/:id",
+  protect,
+  authorizeRoles("Admin", "Member"),
+  validateMongoId,
+  validateRequest,
+  deleteTask
+);
 
 module.exports = router;

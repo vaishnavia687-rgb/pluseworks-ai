@@ -38,8 +38,15 @@ const taskSchema = new mongoose.Schema(
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User"
+    },
+
+    // Cloudinary image URL
+    attachmentUrl: {
+      type: String,
+      default: ""
     }
   },
+
   {
     timestamps: true
   }

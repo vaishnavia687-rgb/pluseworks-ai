@@ -4,12 +4,13 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
-const userRoutes = require("./routes/userRoutes");
+const mongoSanitize = require("express-mongo-sanitize");
 
+const userRoutes = require("./routes/userRoutes");
+const taskRoutes = require("./routes/taskRoutes");
 const connectDB = require("./config/db");
 const errorMiddleware = require("./middleware/errorMiddleware");
-const taskRoutes = require("./routes/taskRoutes");
-const mongoSanitize = require("express-mongo-sanitize");
+
 const app = express();
 
 // Security headers
@@ -17,13 +18,14 @@ app.use(helmet());
 
 // CORS restriction
 app.use(cors({
-  origin: "http://localhost:5173",
+  origin: ["http://localhost:5173", "http://localhost:5174"],
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   credentials: true
 }));
 
-// Parse JSON requests FIRST
+// Parse JSON requests
 app.use(express.json({ limit: "10kb" }));
+
 // NoSQL injection sanitization
 app.use((req, res, next) => {
   if (req.body && typeof req.body === "object") {
@@ -31,10 +33,11 @@ app.use((req, res, next) => {
   }
   next();
 });
+
 // Connect MongoDB
 connectDB();
 
-// Register routes AFTER JSON parser
+// Register routes
 app.use("/api/tasks", taskRoutes);
 app.use("/api/users", userRoutes);
 
@@ -45,7 +48,7 @@ app.get("/api", (req, res) => {
   });
 });
 
-// Global error middleware (only once, at the end)
+// Global error middleware
 app.use(errorMiddleware);
 
 // Start server

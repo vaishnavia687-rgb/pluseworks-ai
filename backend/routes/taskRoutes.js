@@ -7,7 +7,8 @@ const {
   getTasks,
   getTaskById,
   updateTask,
-  deleteTask
+  deleteTask,
+  uploadTaskAttachment
 } = require("../controllers/taskController");
 
 const validateRequest = require("../middleware/validateRequest");
@@ -18,6 +19,8 @@ const {
   validateMongoId
 } = require("../middleware/validators");
 
+const upload = require("../middleware/uploadMiddleware");
+
 // CREATE TASK
 router.post("/", validateCreateTask, validateRequest, createTask);
 
@@ -26,6 +29,15 @@ router.get("/", getTasks);
 
 // GET TASK BY ID
 router.get("/:id", validateMongoId, validateRequest, getTaskById);
+
+// UPLOAD TASK ATTACHMENT
+router.post(
+  "/:id/attachment",
+  validateMongoId,
+  validateRequest,
+  upload.single("attachment"),
+  uploadTaskAttachment
+);
 
 // UPDATE TASK
 router.put(

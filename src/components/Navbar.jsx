@@ -1,11 +1,14 @@
 
-import { Bell, Search, User } from "lucide-react";
+import { Bell, Search, User, MessageCircle } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
 
 function Navbar() {
   return (
     <nav className="navbar">
 
-      <h2>PulseWorks AI</h2>
+      <Link to="/tasks" className="navbar-brand">
+        <h2>PulseWorks AI</h2>
+      </Link>
 
       <div className="nav-search">
         <Search size={18} />
@@ -15,6 +18,17 @@ function Navbar() {
           placeholder="Search tasks..."
         />
       </div>
+
+      {/* AI CHAT NAVIGATION */}
+      <NavLink
+        to="/ai-chat"
+        className={({ isActive }) =>
+          `ai-chat-nav-link ${isActive ? "active" : ""}`
+        }
+      >
+        <MessageCircle size={19} />
+        <span>AI Chat</span>
+      </NavLink>
 
       <div className="nav-profile">
         <Bell size={20} />

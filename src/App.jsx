@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+
 import {
   BrowserRouter,
   Routes,
@@ -10,6 +11,7 @@ import {
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
+import AIChat from "./pages/AIChat";
 
 import SystemBanner from "./components/SystemBanner";
 import Navbar from "./components/Navbar";
@@ -116,13 +118,16 @@ function DashboardApp() {
             <h2>Checking authentication...</h2>
           ) : user ? (
             <div className="app">
+
               <SystemBanner />
               <Navbar />
 
               <div className="dashboard-layout">
+
                 <Sidebar />
 
                 <main className="main-content">
+
                   <p>
                     Welcome, {user.name} ({user.role})
                   </p>
@@ -132,6 +137,7 @@ function DashboardApp() {
                   </button>
 
                   <Routes>
+
                     <Route
                       path="/"
                       element={<Navigate to="/tasks" replace />}
@@ -157,11 +163,19 @@ function DashboardApp() {
                       element={<Settings />}
                     />
 
+                    {/* AI CHAT PAGE */}
+                    <Route
+                      path="/ai-chat"
+                      element={<AIChat />}
+                    />
+
                     <Route
                       path="*"
                       element={<Navigate to="/tasks" replace />}
                     />
+
                   </Routes>
+
                 </main>
               </div>
             </div>

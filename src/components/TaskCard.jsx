@@ -1,9 +1,12 @@
 
 import { useState } from "react";
-
+import { apiRequest } from "../services/api";
+import "./TaskCard.css";
 function TaskCard({ task, onUpdate, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [summary, setSummary] = useState("");
   const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
@@ -56,6 +59,32 @@ function TaskCard({ task, onUpdate, onDelete }) {
     } catch (err) {
       setError(err.message || "Failed to delete task");
       setLoading(false);
+    }
+  }
+
+  // AI TASK SUMMARIZER
+  async function handleSummarize() {
+    try {
+      setIsSummarizing(true);
+      setError("");
+      setSummary("");
+
+      const response = await apiRequest("/ai/summarize", {
+        method: "POST",
+        body: JSON.stringify({
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+          status: task.status,
+          dueDate: task.dueDate
+        })
+      });
+
+      setSummary(response.data.summary);
+    } catch (err) {
+      setError(err.message || "Failed to generate AI summary");
+    } finally {
+      setIsSummarizing(false);
     }
   }
 
@@ -142,11 +171,29 @@ function TaskCard({ task, onUpdate, onDelete }) {
             </span>
           </div>
 
+          {/* AI SUMMARY */}
+          <div className="ai-summary-section">
+            <button
+              type="button"
+              onClick={handleSummarize}
+              disabled={isSummarizing || loading}
+            >
+              {isSummarizing ? "Generating Summary..." : "✨ AI Summarize"}
+            </button>
+
+            {summary && (
+              <div className="ai-summary">
+                <h4>AI Task Summary</h4>
+                <p style={{ whiteSpace: "pre-line" }}>{summary}</p>
+              </div>
+            )}
+          </div>
+
           <div className="task-actions">
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              disabled={loading}
+              disabled={loading || isSummarizing}
             >
               Edit
             </button>
@@ -154,7 +201,7 @@ function TaskCard({ task, onUpdate, onDelete }) {
             <button
               type="button"
               onClick={handleDelete}
-              disabled={loading}
+              disabled={loading || isSummarizing}
             >
               {loading ? "Please wait..." : "Delete"}
             </button>

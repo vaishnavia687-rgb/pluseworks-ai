@@ -404,3 +404,30 @@ body {
   border-radius: 7px;
   cursor: pointer;
 }
+
+.navbar-brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+.ai-chat-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #555;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.ai-chat-nav-link:hover {
+  background: #f0edff;
+  color: #6955d9;
+}
+
+.ai-chat-nav-link.active {
+  background: #6955d9;
+  color: white;
+}

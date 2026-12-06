@@ -1,6 +1,34 @@
 
 const Task = require("../models/Task");
+const Activity = require("../models/Activity");
 const uploadToCloudinary = require("../utils/uploadToCloudinary");
+
+// Helper: Save activity and send live notification
+const createActivity = async (req, action, task, message) => {
+  const activity = await Activity.create({
+    user: req.user.id,
+    action,
+    entityType: "Task",
+    entityId: task._id,
+    message
+  });
+
+  const populatedActivity = await activity.populate(
+    "user",
+    "name role"
+  );
+
+  const io = req.app.get("io");
+
+  if (io) {
+    io.to(`user:${req.user.id}`).emit(
+      "activity:new",
+      populatedActivity
+    );
+  }
+
+  return populatedActivity;
+};
 
 // CREATE TASK
 const createTask = async (req, res, next) => {
@@ -15,6 +43,13 @@ const createTask = async (req, res, next) => {
       dueDate,
       createdBy: req.user.id
     });
+
+    await createActivity(
+      req,
+      "TASK_CREATED",
+      task,
+      `Created task: ${task.title}`
+    );
 
     res.status(201).json({
       success: true,
@@ -142,6 +177,13 @@ const updateTask = async (req, res, next) => {
       });
     }
 
+    await createActivity(
+      req,
+      "TASK_UPDATED",
+      task,
+      `Updated task: ${task.title}`
+    );
+
     res.status(200).json({
       success: true,
       message: "Task updated successfully",
@@ -166,6 +208,13 @@ const deleteTask = async (req, res, next) => {
         message: "Task not found"
       });
     }
+
+    await createActivity(
+      req,
+      "TASK_DELETED",
+      task,
+      `Deleted task: ${task.title}`
+    );
 
     res.status(200).json({
       success: true,

@@ -5,6 +5,7 @@ const router = express.Router();
 const {
   createUser,
   getUsers,
+  getContacts,
   getUserById,
   updateUser,
   deleteUser
@@ -32,7 +33,19 @@ router.post(
 );
 
 // GET ALL USERS - ADMIN ONLY
-router.get("/", protect, authorizeRoles("Admin"), getUsers);
+router.get(
+  "/",
+  protect,
+  authorizeRoles("Admin"),
+  getUsers
+);
+
+// GET CONTACTS - ALL AUTHENTICATED USERS
+router.get(
+  "/contacts",
+  protect,
+  getContacts
+);
 
 // GET USER BY ID - ADMIN ONLY
 router.get(

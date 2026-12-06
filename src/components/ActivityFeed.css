@@ -1,0 +1,47 @@
+
+.activity-feed {
+  background: #ffffff;
+  padding: 24px;
+  margin: 24px 0;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  max-width: 100%;
+}
+
+.activity-feed h2 {
+  font-size: 20px;
+  color: #1f2937;
+  margin: 0 0 20px;
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.activity-item {
+  padding: 14px 16px;
+  background: #f8f9ff;
+  border: 1px solid #eef0f7;
+  border-radius: 10px;
+  border-left: 4px solid #7c3aed;
+}
+
+.activity-item p {
+  margin: 0 0 7px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.activity-item small {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.activity-empty {
+  color: #6b7280;
+  padding: 15px 0;
+}

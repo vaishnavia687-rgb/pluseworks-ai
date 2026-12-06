@@ -88,7 +88,7 @@ const loginUser = async (req, res, next) => {
   }
 };
 
-// GET ALL USERS
+// GET ALL USERS - ADMIN
 const getUsers = async (req, res, next) => {
   try {
     const users = await User.find().select("-password");
@@ -97,6 +97,25 @@ const getUsers = async (req, res, next) => {
       success: true,
       count: users.length,
       data: users
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET CONTACTS - ALL AUTHENTICATED USERS
+const getContacts = async (req, res, next) => {
+  try {
+    const contacts = await User.find({
+      _id: { $ne: req.user._id }
+    })
+      .select("_id name role")
+      .sort({ name: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: contacts.length,
+      data: contacts
     });
   } catch (error) {
     next(error);
@@ -138,7 +157,7 @@ const updateUser = async (req, res, next) => {
     }
 
     allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) {
+      if (req.body[field] !== undefined && field !== "password") {
         user[field] = req.body[field];
       }
     });
@@ -183,15 +202,6 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
-// EXPORT FUNCTIONS
-module.exports = {
-  createUser,
-  loginUser,
-  getUsers,
-  getUserById,
-  updateUser,
-  deleteUser
-};
 // LOGOUT USER
 const logoutUser = (req, res) => {
   res.clearCookie("token", {
@@ -213,12 +223,14 @@ const getMe = async (req, res) => {
     data: req.user
   });
 };
+
 module.exports = {
   createUser,
   loginUser,
   logoutUser,
   getMe,
   getUsers,
+  getContacts,
   getUserById,
   updateUser,
   deleteUser

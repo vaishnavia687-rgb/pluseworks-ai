@@ -16,15 +16,17 @@ import AIChat from "./pages/AIChat";
 import SystemBanner from "./components/SystemBanner";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
+import SocketConnection from "./components/SocketConnection";
+
 
 import Tasks from "./pages/Tasks";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 
 import { apiRequest } from "./services/api";
-
+import ActivityFeed from "./components/ActivityFeed";
 import "./App.css";
-
+import WorkspacePanel from "./components/WorkspacePanel";
 function DashboardApp() {
   const navigate = useNavigate();
 
@@ -90,8 +92,6 @@ function DashboardApp() {
 
   return (
     <Routes>
-
-      {/* LOGIN PAGE */}
       <Route
         path="/login"
         element={
@@ -104,13 +104,11 @@ function DashboardApp() {
         }
       />
 
-      {/* REGISTER PAGE */}
       <Route
         path="/register"
         element={<Register />}
       />
 
-      {/* DASHBOARD */}
       <Route
         path="/*"
         element={
@@ -118,26 +116,26 @@ function DashboardApp() {
             <h2>Checking authentication...</h2>
           ) : user ? (
             <div className="app">
-
               <SystemBanner />
               <Navbar />
 
               <div className="dashboard-layout">
-
                 <Sidebar />
 
                 <main className="main-content">
-
                   <p>
                     Welcome, {user.name} ({user.role})
                   </p>
 
+                  <SocketConnection />
+
+                  <ActivityFeed />
+                  <WorkspacePanel />
                   <button onClick={handleLogout}>
                     Logout
                   </button>
 
                   <Routes>
-
                     <Route
                       path="/"
                       element={<Navigate to="/tasks" replace />}
@@ -163,7 +161,6 @@ function DashboardApp() {
                       element={<Settings />}
                     />
 
-                    {/* AI CHAT PAGE */}
                     <Route
                       path="/ai-chat"
                       element={<AIChat />}
@@ -173,9 +170,7 @@ function DashboardApp() {
                       path="*"
                       element={<Navigate to="/tasks" replace />}
                     />
-
                   </Routes>
-
                 </main>
               </div>
             </div>
@@ -184,7 +179,6 @@ function DashboardApp() {
           )
         }
       />
-
     </Routes>
   );
 }

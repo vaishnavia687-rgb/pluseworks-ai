@@ -9,19 +9,31 @@ function WorkspacePanel() {
   const [selectedWorkspace, setSelectedWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchWorkspaces = async () => {
-    try {
-      const response = await apiRequest("/workspaces");
-      setWorkspaces(response.data || []);
-    } catch (error) {
-      console.error("Workspace fetch error:", error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchWorkspaces();
+    let active = true;
+
+    const fetchWorkspaces = async () => {
+      try {
+        const response = await apiRequest("/workspaces");
+
+        if (active) {
+          setWorkspaces(response.data || []);
+        }
+      } catch (error) {
+        console.error("Workspace fetch error:", error.message);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    // Fetch workspaces with error handling
+    void fetchWorkspaces();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const createWorkspace = async (e) => {
@@ -67,7 +79,10 @@ function WorkspacePanel() {
           onChange={(e) => setWorkspaceName(e.target.value)}
         />
 
-        <button type="submit" disabled={!workspaceName.trim()}>
+        <button
+          type="submit"
+          disabled={!workspaceName.trim()}
+        >
           Create Workspace
         </button>
       </form>

@@ -56,7 +56,8 @@ function WorkspaceChat({ workspaceId }) {
       });
     };
 
-    fetchMessages();
+    // Fetch messages and handle errors inside fetchMessages
+    void fetchMessages();
 
     socket.on("workspace:message", handleNewMessage);
     socket.on("connect", joinWorkspace);

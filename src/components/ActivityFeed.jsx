@@ -20,7 +20,8 @@ function ActivityFeed() {
       }
     };
 
-    fetchActivities();
+    // Fetch activities and handle errors inside fetchActivities
+    void fetchActivities();
 
     const handleNewActivity = (activity) => {
       setActivities((previous) => [

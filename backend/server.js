@@ -208,4 +208,15 @@ const startServer = async () => {
   }
 };
 
-startServer();
+// Export application for Jest and Supertest
+module.exports = {
+  app,
+  httpServer,
+  io,
+  startServer
+};
+
+// Start server only when this file is executed directly
+if (require.main === module) {
+  startServer();
+}

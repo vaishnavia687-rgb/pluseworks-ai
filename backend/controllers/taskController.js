@@ -164,10 +164,7 @@ const updateTask = async (req, res, next) => {
         createdBy: req.user.id
       },
       updates,
-      {
-        new: true,
-        runValidators: true
-      }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!task) {

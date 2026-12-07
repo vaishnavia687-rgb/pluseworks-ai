@@ -36,7 +36,7 @@ function SocketConnection() {
       // Don't disconnect the shared socket here.
     };
   }, []);
-
+ 
   return (
     <div>
       <h3>Live Workspace Connection</h3>
@@ -44,5 +44,5 @@ function SocketConnection() {
     </div>
   );
 }
-
+c
 export default SocketConnection;

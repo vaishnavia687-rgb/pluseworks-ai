@@ -29,12 +29,18 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const app = express();
 const httpServer = http.createServer(app);
 
+// Hide Express version information
+app.disable("x-powered-by");
+
 // Trust Render reverse proxy
 app.set("trust proxy", 1);
 
 // Frontend URLs allowed to access the backend
 const allowedOrigins = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.split(",").map((url) => url.trim().replace(/\/+$/, ""))
+  ? process.env.FRONTEND_URL
+      .split(",")
+      .map((url) => url.trim().replace(/\/+$/, ""))
+      .filter(Boolean)
   : [];
 
 if (process.env.NODE_ENV !== "production") {
@@ -47,7 +53,6 @@ if (process.env.NODE_ENV !== "production") {
 // Shared CORS configuration
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests without an Origin header, such as server-to-server requests
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }

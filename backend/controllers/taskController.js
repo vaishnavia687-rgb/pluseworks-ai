@@ -1,7 +1,11 @@
 
+const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const Activity = require("../models/Activity");
 const uploadToCloudinary = require("../utils/uploadToCloudinary");
+
+// Validate MongoDB ObjectId before using it in queries
+const isValidTaskId = (id) => mongoose.isValidObjectId(id);
 
 // Helper: Save activity and send live notification
 const createActivity = async (req, action, task, message) => {
@@ -13,18 +17,11 @@ const createActivity = async (req, action, task, message) => {
     message
   });
 
-  const populatedActivity = await activity.populate(
-    "user",
-    "name role"
-  );
-
+  const populatedActivity = await activity.populate("user", "name role");
   const io = req.app.get("io");
 
   if (io) {
-    io.to(`user:${req.user.id}`).emit(
-      "activity:new",
-      populatedActivity
-    );
+    io.to(`user:${req.user.id}`).emit("activity:new", populatedActivity);
   }
 
   return populatedActivity;
@@ -44,12 +41,7 @@ const createTask = async (req, res, next) => {
       createdBy: req.user.id
     });
 
-    await createActivity(
-      req,
-      "TASK_CREATED",
-      task,
-      `Created task: ${task.title}`
-    );
+    await createActivity(req, "TASK_CREATED", task, `Created task: ${task.title}`);
 
     res.status(201).json({
       success: true,
@@ -81,6 +73,13 @@ const getTasks = async (req, res, next) => {
 // GET TASK BY ID (OWNER ONLY)
 const getTaskById = async (req, res, next) => {
   try {
+    if (!isValidTaskId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID"
+      });
+    }
+
     const task = await Task.findOne({
       _id: req.params.id,
       createdBy: req.user.id
@@ -93,10 +92,7 @@ const getTaskById = async (req, res, next) => {
       });
     }
 
-    res.status(200).json({
-      success: true,
-      data: task
-    });
+    res.status(200).json({ success: true, data: task });
   } catch (error) {
     next(error);
   }
@@ -105,6 +101,13 @@ const getTaskById = async (req, res, next) => {
 // UPLOAD TASK ATTACHMENT (OWNER ONLY)
 const uploadTaskAttachment = async (req, res, next) => {
   try {
+    if (!isValidTaskId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID"
+      });
+    }
+
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -142,6 +145,13 @@ const uploadTaskAttachment = async (req, res, next) => {
 // UPDATE TASK (OWNER ONLY)
 const updateTask = async (req, res, next) => {
   try {
+    if (!isValidTaskId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID"
+      });
+    }
+
     const allowedFields = [
       "title",
       "description",
@@ -153,8 +163,18 @@ const updateTask = async (req, res, next) => {
     const updates = {};
 
     allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+      const value = req.body[field];
+
+      if (value !== undefined) {
+        if (typeof value !== "string" && field !== "dueDate") {
+          return;
+        }
+
+        if (typeof value === "object" && value !== null) {
+          return;
+        }
+
+        updates[field] = value;
       }
     });
 
@@ -163,7 +183,7 @@ const updateTask = async (req, res, next) => {
         _id: req.params.id,
         createdBy: req.user.id
       },
-      updates,
+      { $set: updates },
       { returnDocument: "after", runValidators: true }
     );
 
@@ -174,12 +194,7 @@ const updateTask = async (req, res, next) => {
       });
     }
 
-    await createActivity(
-      req,
-      "TASK_UPDATED",
-      task,
-      `Updated task: ${task.title}`
-    );
+    await createActivity(req, "TASK_UPDATED", task, `Updated task: ${task.title}`);
 
     res.status(200).json({
       success: true,
@@ -194,6 +209,13 @@ const updateTask = async (req, res, next) => {
 // DELETE TASK (OWNER ONLY)
 const deleteTask = async (req, res, next) => {
   try {
+    if (!isValidTaskId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID"
+      });
+    }
+
     const task = await Task.findOneAndDelete({
       _id: req.params.id,
       createdBy: req.user.id
@@ -206,12 +228,7 @@ const deleteTask = async (req, res, next) => {
       });
     }
 
-    await createActivity(
-      req,
-      "TASK_DELETED",
-      task,
-      `Deleted task: ${task.title}`
-    );
+    await createActivity(req, "TASK_DELETED", task, `Deleted task: ${task.title}`);
 
     res.status(200).json({
       success: true,

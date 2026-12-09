@@ -32,11 +32,9 @@ function SocketConnection() {
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
       socket.off("connect_error", handleConnectError);
-
-      // Don't disconnect the shared socket here.
     };
   }, []);
- 
+
   return (
     <div>
       <h3>Live Workspace Connection</h3>
@@ -44,5 +42,5 @@ function SocketConnection() {
     </div>
   );
 }
-c
+
 export default SocketConnection;

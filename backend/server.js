@@ -29,29 +29,47 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const app = express();
 const httpServer = http.createServer(app);
 
-// Socket.io configuration
+// Trust Render reverse proxy
+app.set("trust proxy", 1);
+
+// Frontend URLs allowed to access the backend
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(",").map((url) => url.trim().replace(/\/+$/, ""))
+  : [];
+
+if (process.env.NODE_ENV !== "production") {
+  allowedOrigins.push(
+    "http://localhost:5173",
+    "http://localhost:5174"
+  );
+}
+
+// Shared CORS configuration
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests without an Origin header, such as server-to-server requests
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Origin not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  credentials: true
+};
+
+// Socket.IO configuration
 const io = new Server(httpServer, {
-  cors: {
-    origin: ["http://localhost:5173", "http://localhost:5174"],
-    methods: ["GET", "POST"],
-    credentials: true
-  }
+  cors: corsOptions
 });
 
-// Make Socket.io available to controllers
 app.set("io", io);
 
 // Security headers
 app.use(helmet());
 
-// Express CORS
-app.use(
-  cors({
-    origin: ["http://localhost:5173", "http://localhost:5174"],
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true
-  })
-);
+// CORS
+app.use(cors(corsOptions));
 
 // Parse JSON
 app.use(express.json({ limit: "10kb" }));
@@ -79,7 +97,7 @@ app.use("/api/private-chat", privateChatRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/workspace-messages", workspaceMessageRoutes);
 
-// Test route
+// API test route
 app.get("/api", (req, res) => {
   res.status(200).json({
     success: true,
@@ -87,7 +105,7 @@ app.get("/api", (req, res) => {
   });
 });
 
-// Authenticate Socket.io connections
+// Authenticate Socket.IO connections
 io.use(async (socket, next) => {
   try {
     const cookieHeader = socket.handshake.headers.cookie || "";
@@ -114,7 +132,6 @@ io.use(async (socket, next) => {
     }
 
     socket.user = user;
-
     next();
   } catch (error) {
     next(new Error("Invalid or expired authentication"));
@@ -125,7 +142,6 @@ io.use(async (socket, next) => {
 io.on("connection", (socket) => {
   console.log(`Authenticated user connected: ${socket.user._id}`);
 
-  // Private room for authenticated user
   socket.join(`user:${socket.user._id}`);
 
   // Join workspace room securely
@@ -155,10 +171,6 @@ io.on("connection", (socket) => {
 
       socket.join(`workspace:${workspaceId}`);
 
-      console.log(
-        `User ${socket.user._id} joined workspace ${workspaceId}`
-      );
-
       callback?.({
         success: true,
         message: "Joined workspace successfully"
@@ -173,7 +185,6 @@ io.on("connection", (socket) => {
     }
   });
 
-  // Leave workspace room
   socket.on("workspace:leave", (workspaceId) => {
     if (
       typeof workspaceId === "string" &&
@@ -191,14 +202,14 @@ io.on("connection", (socket) => {
 // Global error middleware
 app.use(errorMiddleware);
 
-// Connect database and start server
+// Render provides its own PORT environment variable
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
     await connectDB();
 
-    httpServer.listen(PORT, () => {
+    httpServer.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
       console.log("Socket.io server is ready!");
     });
@@ -208,7 +219,7 @@ const startServer = async () => {
   }
 };
 
-// Export application for Jest and Supertest
+// Export for Jest and Supertest
 module.exports = {
   app,
   httpServer,
@@ -216,7 +227,7 @@ module.exports = {
   startServer
 };
 
-// Start server only when this file is executed directly
+// Start only when executed directly
 if (require.main === module) {
   startServer();
 }

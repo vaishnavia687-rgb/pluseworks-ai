@@ -3,12 +3,41 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+// Validate that input is a non-empty string
+const isValidString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
+
 // CREATE USER / REGISTER
 const createUser = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
+    // Reject objects, arrays, and invalid values
+    if (
+      !isValidString(name) ||
+      !isValidString(email) ||
+      !isValidString(password)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password must be valid strings"
+      });
+    }
+
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 6 characters"
+      });
+    }
+
+    // Query using a validated string only
+    const existingUser = await User.findOne({
+      email: normalizedEmail
+    });
 
     if (existingUser) {
       return res.status(409).json({
@@ -20,8 +49,8 @@ const createUser = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     const user = await User.create({
-      name,
-      email,
+      name: normalizedName,
+      email: normalizedEmail,
       password: hashedPassword,
       role: "Member"
     });
@@ -29,7 +58,7 @@ const createUser = async (req, res, next) => {
     const safeUser = user.toObject();
     delete safeUser.password;
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "User registered successfully",
       data: safeUser
@@ -44,7 +73,19 @@ const loginUser = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email }).select("+password");
+    // Reject MongoDB query objects and other invalid input
+    if (!isValidString(email) || !isValidString(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid email and password are required"
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({
+      email: normalizedEmail
+    }).select("+password");
 
     if (!user) {
       return res.status(401).json({
@@ -60,6 +101,10 @@ const loginUser = async (req, res, next) => {
         success: false,
         message: "Invalid email or password"
       });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured");
     }
 
     const token = jwt.sign(
@@ -78,7 +123,7 @@ const loginUser = async (req, res, next) => {
     const safeUser = user.toObject();
     delete safeUser.password;
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Login successful",
       data: safeUser
@@ -93,7 +138,7 @@ const getUsers = async (req, res, next) => {
   try {
     const users = await User.find().select("-password");
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: users.length,
       data: users
@@ -112,7 +157,7 @@ const getContacts = async (req, res, next) => {
       .select("_id name role")
       .sort({ name: 1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: contacts.length,
       data: contacts
@@ -134,7 +179,7 @@ const getUserById = async (req, res, next) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: user
     });
@@ -147,6 +192,48 @@ const getUserById = async (req, res, next) => {
 const updateUser = async (req, res, next) => {
   try {
     const allowedFields = ["name", "email", "password"];
+    const updates = {};
+
+    // Accept only explicitly allowed string fields
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        if (!isValidString(req.body[field])) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid ${field}`
+          });
+        }
+
+        updates[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update"
+      });
+    }
+
+    if (updates.name !== undefined) {
+      updates.name = updates.name.trim();
+    }
+
+    if (updates.email !== undefined) {
+      updates.email = updates.email.trim().toLowerCase();
+    }
+
+    if (updates.password !== undefined) {
+      if (updates.password.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: "Password must contain at least 6 characters"
+        });
+      }
+
+      updates.password = await bcrypt.hash(updates.password, 12);
+    }
+
     const user = await User.findById(req.params.id);
 
     if (!user) {
@@ -156,22 +243,15 @@ const updateUser = async (req, res, next) => {
       });
     }
 
-    allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined && field !== "password") {
-        user[field] = req.body[field];
-      }
-    });
-
-    if (req.body.password) {
-      user.password = await bcrypt.hash(req.body.password, 12);
-    }
+    // Assign only validated fields
+    Object.assign(user, updates);
 
     await user.save();
 
     const safeUser = user.toObject();
     delete safeUser.password;
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "User updated successfully",
       data: safeUser
@@ -193,7 +273,7 @@ const deleteUser = async (req, res, next) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "User deleted successfully"
     });
@@ -210,7 +290,7 @@ const logoutUser = (req, res) => {
     sameSite: "strict"
   });
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     message: "Logout successful"
   });
@@ -218,7 +298,7 @@ const logoutUser = (req, res) => {
 
 // GET CURRENT LOGGED-IN USER
 const getMe = async (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     data: req.user
   });

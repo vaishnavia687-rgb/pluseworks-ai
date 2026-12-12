@@ -1,5 +1,6 @@
 
 const multer = require("multer");
+const { MAX_ATTACHMENT_SIZE } = require("../config/upload");
 
 const errorMiddleware = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
@@ -29,7 +30,9 @@ const errorMiddleware = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       statusCode = 413;
-      message = "Attachment size must not exceed 15 MB";
+      message = `Attachment size must not exceed ${
+        MAX_ATTACHMENT_SIZE / (1024 * 1024)
+      } MB`;
     } else {
       statusCode = 400;
       message = err.message;

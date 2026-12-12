@@ -15,8 +15,6 @@ async function checkMongo() {
     await mongoose.connect(mongoServer.getUri());
 
     console.log("MongoDB connected successfully with PulseWorks server!");
-  } catch (error) {
-    console.error("Connection error:", error);
   } finally {
     if (mongoose.connection.readyState !== 0) {
       await mongoose.connection.close();
@@ -28,4 +26,7 @@ async function checkMongo() {
   }
 }
 
-checkMongo();
+checkMongo().catch((error) => {
+  console.error("Mongo check failed:", error);
+  process.exitCode = 1;
+});

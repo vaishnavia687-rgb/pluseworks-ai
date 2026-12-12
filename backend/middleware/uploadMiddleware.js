@@ -1,6 +1,7 @@
 
 const multer = require("multer");
 const path = require("path");
+const { MAX_ATTACHMENT_SIZE } = require("../config/upload");
 
 const storage = multer.memoryStorage();
 
@@ -34,7 +35,10 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   limits: {
-    fileSize: 15 * 1024 * 1024
+    fileSize: MAX_ATTACHMENT_SIZE,
+    files: 1,
+    fields: 0,
+    parts: 1
   },
   fileFilter
 });

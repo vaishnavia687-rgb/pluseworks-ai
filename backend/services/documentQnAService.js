@@ -30,7 +30,11 @@ const extractDocumentText = async (file) => {
     throw createError("Supported documents are PDF, DOCX, TXT, and Markdown", 400);
   }
 
-  text = text.replace(/\u0000/g, "").replace(/\r\n/g, "\n").trim();
+  text = text
+    .split(String.fromCharCode(0))
+    .join("")
+    .replace(/\r\n/g, "\n")
+    .trim();
 
   if (!text) {
     throw createError("The attachment does not contain readable text", 422);

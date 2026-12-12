@@ -39,7 +39,15 @@ app.set("trust proxy", 1);
 const allowedOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL
       .split(",")
-      .map((url) => url.trim().replace(/\/+$/, ""))
+      .map((url) => {
+        let normalizedUrl = url.trim();
+
+        while (normalizedUrl.endsWith("/")) {
+          normalizedUrl = normalizedUrl.slice(0, -1);
+        }
+
+        return normalizedUrl;
+      })
       .filter(Boolean)
   : [];
 

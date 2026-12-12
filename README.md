@@ -17,7 +17,7 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Ask questions about task attachments
 
-Task attachments support PDF, DOCX, TXT, and Markdown documents (up to 15 MB).
+Task attachments support PDF, DOCX, TXT, and Markdown documents (up to 5 MB).
 When a document is uploaded, PulseWorks extracts and chunks its text, generates
 embeddings through OpenRouter, stores the chunks and vectors in MongoDB, and
 retrieves relevant excerpts when answering a task-specific question. Images

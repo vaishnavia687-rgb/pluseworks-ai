@@ -1,12 +1,12 @@
 
 const cloudinary = require("../config/cloudinary");
 
-const uploadToCloudinary = (fileBuffer) => {
+const uploadToCloudinary = (fileBuffer, resourceType = "image") => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: "pulseworks-tasks",
-        resource_type: "image"
+        resource_type: resourceType
       },
       (error, result) => {
         if (error) {

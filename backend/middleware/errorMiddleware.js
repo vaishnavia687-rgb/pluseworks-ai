@@ -29,17 +29,11 @@ const errorMiddleware = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       statusCode = 413;
-      message = "Image size must not exceed 5 MB";
+      message = "Attachment size must not exceed 15 MB";
     } else {
       statusCode = 400;
       message = err.message;
     }
-  }
-
-  // Invalid file type
-  if (err.message === "Only image files are allowed!") {
-    statusCode = 400;
-    message = "Only image files are allowed";
   }
 
   console.error(err.message);

@@ -2,7 +2,12 @@
 const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const Activity = require("../models/Activity");
+const DocumentChunk = require("../models/DocumentChunk");
 const uploadToCloudinary = require("../utils/uploadToCloudinary");
+const { randomUUID } = require("crypto");
+const {
+  prepareDocumentChunks
+} = require("../services/documentQnAService");
 
 // Validate MongoDB ObjectId before using it in queries
 const isValidTaskId = (id) => mongoose.isValidObjectId(id);
@@ -111,7 +116,7 @@ const uploadTaskAttachment = async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Please select an image to upload"
+        message: "Please select an attachment to upload"
       });
     }
 
@@ -127,10 +132,48 @@ const uploadTaskAttachment = async (req, res, next) => {
       });
     }
 
-    const imageUrl = await uploadToCloudinary(req.file.buffer);
+    const isDocument = !req.file.mimetype.startsWith("image/");
+    const documentId = isDocument ? randomUUID() : "";
+    let indexedChunks = false;
+    let taskSaved = false;
 
-    task.attachmentUrl = imageUrl;
-    await task.save();
+    try {
+      const preparedChunks = isDocument
+        ? await prepareDocumentChunks({
+            file: req.file,
+            userId: req.user.id,
+            taskId: task._id,
+            documentId
+          })
+        : [];
+      const attachmentUrl = await uploadToCloudinary(
+        req.file.buffer,
+        isDocument ? "raw" : "image"
+      );
+
+      if (isDocument) {
+        indexedChunks = true;
+        await DocumentChunk.insertMany(preparedChunks);
+      }
+
+      task.attachmentUrl = attachmentUrl;
+      task.attachmentName = req.file.originalname;
+      task.attachmentMimeType = req.file.mimetype;
+      task.attachmentDocumentId = documentId;
+      await task.save();
+      taskSaved = true;
+
+      await DocumentChunk.deleteMany({
+        taskId: task._id,
+        documentId: { $ne: documentId }
+      });
+    } catch (error) {
+      if (indexedChunks && !taskSaved) {
+        await DocumentChunk.deleteMany({ taskId: task._id, documentId });
+      }
+
+      throw error;
+    }
 
     res.status(200).json({
       success: true,
@@ -227,6 +270,11 @@ const deleteTask = async (req, res, next) => {
         message: "Task not found"
       });
     }
+
+    await DocumentChunk.deleteMany({
+      taskId: task._id,
+      userId: req.user.id
+    });
 
     await createActivity(req, "TASK_DELETED", task, `Deleted task: ${task.title}`);
 

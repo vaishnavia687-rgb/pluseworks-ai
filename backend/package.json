@@ -1,4 +1,3 @@
-
 {
   "name": "pulseworks-backend",
   "version": "1.0.0",
@@ -25,9 +24,11 @@
     "express-validator": "^7.3.2",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
     "openai": "^7.69.0",
+    "pdf-parse": "^1.1.1",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {

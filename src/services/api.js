@@ -33,12 +33,14 @@ function validateEndpoint(endpoint) {
 
 export async function apiRequest(endpoint, options = {}) {
   const safeEndpoint = validateEndpoint(endpoint);
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
 
   const response = await fetch(`${API_URL}/${safeEndpoint}`, {
     ...options,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(!isFormData && { "Content-Type": "application/json" }),
       ...options.headers
     }
   });

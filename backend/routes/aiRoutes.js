@@ -6,6 +6,9 @@ const {
   summarizeTask,
   chatWithAI
 } = require("../controllers/aiController");
+const {
+  askAboutTaskAttachment
+} = require("../controllers/documentController");
 
 const { protect } = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
@@ -27,6 +30,14 @@ router.post(
   authorizeRoles("Admin", "Member"),
   aiRateLimiter,
   chatWithAI
+);
+
+router.post(
+  "/attachments/:taskId/ask",
+  protect,
+  authorizeRoles("Admin", "Member"),
+  aiRateLimiter,
+  askAboutTaskAttachment
 );
 
 module.exports = router;

@@ -68,6 +68,19 @@ function Tasks() {
     );
   }
 
+  async function handleAttachmentUpdate(taskId, attachment) {
+    const response = await apiRequest(`/tasks/${taskId}/attachment`, {
+      method: "POST",
+      body: attachment
+    });
+
+    setTasks((previous) =>
+      previous.map((task) =>
+        task._id === taskId ? response.data : task
+      )
+    );
+  }
+
   return (
     <div>
       <h1>Tasks</h1>
@@ -113,6 +126,7 @@ function Tasks() {
             task={task}
             onUpdate={handleUpdateTask}
             onDelete={handleDeleteTask}
+            onAttachmentUpdate={handleAttachmentUpdate}
           />
         ))}
       </div>

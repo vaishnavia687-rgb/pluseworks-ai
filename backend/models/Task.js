@@ -42,8 +42,22 @@ const taskSchema = new mongoose.Schema(
       required: true
     },
 
-    // Cloudinary image URL
     attachmentUrl: {
+      type: String,
+      default: ""
+    },
+
+    attachmentName: {
+      type: String,
+      default: ""
+    },
+
+    attachmentMimeType: {
+      type: String,
+      default: ""
+    },
+
+    attachmentDocumentId: {
       type: String,
       default: ""
     }

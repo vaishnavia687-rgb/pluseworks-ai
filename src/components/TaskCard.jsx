@@ -2,11 +2,16 @@
 import { useState } from "react";
 import { apiRequest } from "../services/api";
 import "./TaskCard.css";
-function TaskCard({ task, onUpdate, onDelete }) {
+function TaskCard({ task, onUpdate, onDelete, onAttachmentUpdate }) {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
   const [summary, setSummary] = useState("");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [sources, setSources] = useState([]);
   const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
@@ -88,6 +93,58 @@ function TaskCard({ task, onUpdate, onDelete }) {
     }
   }
 
+  async function handleAttachmentChange(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const attachment = new FormData();
+    attachment.append("attachment", file);
+
+    try {
+      setIsUploadingAttachment(true);
+      setError("");
+      setAnswer("");
+      setSources([]);
+      await onAttachmentUpdate(task._id, attachment);
+    } catch (err) {
+      setError(err.message || "Failed to upload attachment");
+    } finally {
+      setIsUploadingAttachment(false);
+      event.target.value = "";
+    }
+  }
+
+  async function handleAskQuestion(event) {
+    event.preventDefault();
+
+    const trimmedQuestion = question.trim();
+
+    if (!trimmedQuestion || isAsking) return;
+
+    try {
+      setIsAsking(true);
+      setError("");
+      setAnswer("");
+      setSources([]);
+
+      const response = await apiRequest(
+        `/ai/attachments/${task._id}/ask`,
+        {
+          method: "POST",
+          body: JSON.stringify({ question: trimmedQuestion })
+        }
+      );
+
+      setAnswer(response.data.answer);
+      setSources(response.data.sources || []);
+    } catch (err) {
+      setError(err.message || "Failed to answer question");
+    } finally {
+      setIsAsking(false);
+    }
+  }
+
   return (
     <div className="task-card">
       {isEditing ? (
@@ -164,6 +221,75 @@ function TaskCard({ task, onUpdate, onDelete }) {
 
           <p>{task.description}</p>
 
+          <section className="task-attachment">
+            <label className="task-attachment-upload">
+              {isUploadingAttachment ? "Uploading..." : "Attach a file"}
+              <input
+                type="file"
+                accept="image/*,.pdf,.docx,.txt,.md"
+                onChange={handleAttachmentChange}
+                disabled={isUploadingAttachment || isAsking || loading}
+              />
+            </label>
+
+            {task.attachmentUrl && (
+              <a
+                href={task.attachmentUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {task.attachmentName || "View attachment"}
+              </a>
+            )}
+          </section>
+
+          {task.attachmentDocumentId && (
+            <section className="task-document-qa">
+              <h4>Ask questions about this document</h4>
+              <form onSubmit={handleAskQuestion}>
+                <input
+                  type="text"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  placeholder="Ask something from the attachment..."
+                  maxLength={2000}
+                  disabled={isAsking || isUploadingAttachment || loading}
+                  aria-label="Question about attachment"
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    isAsking ||
+                    isUploadingAttachment ||
+                    loading ||
+                    !question.trim()
+                  }
+                >
+                  {isAsking ? "Finding answer..." : "Ask"}
+                </button>
+              </form>
+
+              {answer && (
+                <div className="task-document-answer">
+                  <p>{answer}</p>
+                  {sources.length > 0 && (
+                    <details>
+                      <summary>Sources from {task.attachmentName}</summary>
+                      <ul>
+                        {sources.map((source) => (
+                          <li key={source.reference}>
+                            <strong>[{source.reference}]</strong>{" "}
+                            Excerpt {source.excerpt}: {source.text}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
           <div className="task-footer">
             <span>Status: {task.status}</span>
             <span>
@@ -176,7 +302,12 @@ function TaskCard({ task, onUpdate, onDelete }) {
             <button
               type="button"
               onClick={handleSummarize}
-              disabled={isSummarizing || loading}
+              disabled={
+                isSummarizing ||
+                isUploadingAttachment ||
+                isAsking ||
+                loading
+              }
             >
               {isSummarizing ? "Generating Summary..." : "✨ AI Summarize"}
             </button>
@@ -193,7 +324,9 @@ function TaskCard({ task, onUpdate, onDelete }) {
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              disabled={loading || isSummarizing}
+              disabled={
+                loading || isSummarizing || isUploadingAttachment || isAsking
+              }
             >
               Edit
             </button>
@@ -201,7 +334,9 @@ function TaskCard({ task, onUpdate, onDelete }) {
             <button
               type="button"
               onClick={handleDelete}
-              disabled={loading || isSummarizing}
+              disabled={
+                loading || isSummarizing || isUploadingAttachment || isAsking
+              }
             >
               {loading ? "Please wait..." : "Delete"}
             </button>
